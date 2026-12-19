@@ -41,7 +41,7 @@ h1, h2, h3 { line-height: 1.24; }
 .hero { color: var(--white); background: radial-gradient(ellipse at 24% 16%, #512820 0%, var(--dark) 66%); }
 .hero-grid { min-height: 610px; display: grid; grid-template-columns: minmax(0, .83fr) minmax(0, 1.17fr); gap: clamp(26px, 5vw, 76px); align-items: center; padding-block: 46px 58px; }
 .hero-content { padding-block: 22px; }
-.location { color: #b2564d; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; margin-bottom: 20px; }
+.location { color: var(--wine); display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; margin-bottom: 20px; }
 .hero .location { color: #efbd96; }
 .hero h1 { font: 600 clamp(44px, 5.05vw, 79px)/1.1 'Playfair Display', Georgia, serif; letter-spacing: -.045em; }
 .hero h1 em { font-style: normal; color: var(--peach); }
