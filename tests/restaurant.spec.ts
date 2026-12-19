@@ -59,3 +59,59 @@ test('QR image encodes the exact menu route', async ({ page, baseURL }) => {
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
 })
+
+test('all section prices match the supplied table', () => {
+  const expected = {
+    '427': [6000, 6000, 5500, 5500, 5000, 9000, 5500, 5500],
+    '492': [10500, 6000, 7500, 6000, 5500, 5500, 3000],
+    '967': [3500, 3500, 2500, 2500, 2500, 2500],
+    '565': [3000, 2500, 3500, 2500, 2500, 4000],
+    '952': [2500, 2500, 2500, 3500, 4000, 4000, 4000, 2500, 500],
+    '808': [4500, 3000, 2500, 1500, 1500, 1200, 1800, 2000, 2000],
+    '555': [600, 600, 500, 500, 750, 1000, 2000, 1500, 3000, 750, 3500, 2000, 10000, 1500, 250, 750],
+  }
+  for (const [photo, prices] of Object.entries(expected)) {
+    expect(menu.filter(item => item.photo === photo).map(item => item.price)).toEqual(prices)
+  }
+  expect(menu.filter(item => item.visibility === 'hidden').every(item => item.photo === '555' && item.review === 'hold')).toBe(true)
+})
+
+for (const width of [320, 390, 768, 1440]) {
+  test('localized routes fit at ' + width + 'px', async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 })
+    for (const locale of ['fa', 'hy', 'ru', 'en']) {
+      for (const suffix of ['', '/menu', '/contact']) {
+        const response = await page.goto('/' + locale + suffix)
+        expect(response?.status()).toBe(200)
+        await expect(page.locator('html')).toHaveAttribute('lang', locale)
+        await expect(page.locator('main h1')).toBeVisible()
+        await page.evaluate(() => document.fonts.ready.then(() => undefined))
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+        if (suffix === '/menu') {
+          await expect(page.locator('.menu-row')).toHaveCount(54)
+          expect((await page.locator('.menu-row').first().boundingBox())?.y).toBeLessThan(page.viewportSize()!.height)
+        }
+      }
+    }
+  })
+}
+
+test('four-language search, category retention and reset are usable', async ({ page }) => {
+  await page.goto('/fa/menu')
+  await page.getByRole('button', { name: 'سالاد و ماست' }).click()
+  for (const [locale, query] of [['fa', 'سالاد شِيرازي'], ['hy', 'Շիրազի'], ['ru', 'Ширази'], ['en', 'shirazi']]) {
+    await page.getByRole('combobox').selectOption(locale)
+    await expect(page.locator('.filters [aria-pressed=true]')).toBeVisible()
+    await page.getByRole('searchbox').fill(query)
+    await expect(page.locator('.menu-row')).toHaveCount(1)
+  }
+  await page.getByRole('searchbox').fill('nothing matches')
+  await expect(page.getByText('No dishes found for this search.', { exact: true }).last()).toBeVisible()
+  await page.getByRole('button', { name: 'Clear filters' }).click()
+  await expect(page.locator('.menu-row')).toHaveCount(54)
+  await expect(page.getByRole('searchbox')).toBeFocused()
+  await page.goto('/en')
+  await expect(page.locator('.dish-card')).toHaveCount(4)
+  await expect(page.getByRole('heading', { name: 'Shirazi salad' })).toBeVisible()
+  await expect(page.locator('main a[href="tel:+37494806269"]')).toBeVisible()
+})

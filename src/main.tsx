@@ -8,10 +8,10 @@ import '@fontsource/inter/600.css'
 import '@fontsource/playfair-display/600.css'
 import './style.css'
 import { createRoot } from 'react-dom/client'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Camera, MapPin, Phone, QrCode, Search, X } from 'lucide-react'
 import type { MouseEvent, ReactNode } from 'react'
-import { categories, languageNames, locales, normalizeSearch, publishedMenu } from './menu'
+import { categories, featured, languageNames, locales, normalizeSearch, publishedMenu } from './menu'
 import type { Category, Locale, Localized, MenuItem } from './menu'
 import { copy, restaurant } from './copy'
 import { QrDialog } from './qr'
@@ -23,11 +23,6 @@ const formatter: Record<Locale, Intl.NumberFormat> = {
   fa: new Intl.NumberFormat('fa-IR'), hy: new Intl.NumberFormat('hy-AM'),
   ru: new Intl.NumberFormat('ru-RU'), en: new Intl.NumberFormat('en'),
 }
-const featured = ['zereshk', 'barg', 'kashk'].map(id => publishedMenu.find(item => item.id === id)!)
-const artwork: Record<string, string> = {
-  zereshk: '/images/menu-stews.jpg', barg: '/images/menu-grill.jpg', kashk: '/images/menu-starters.jpg',
-}
-
 function readRoute(): Route {
   const [first, second] = window.location.pathname.split('/').filter(Boolean)
   const explicit = locales.find(locale => locale === first)
@@ -47,6 +42,7 @@ function App() {
   const [{ locale, page }, setRoute] = useState(readRoute)
   const [category, setCategory] = useState<Category | 'all'>('all')
   const [search, setSearch] = useState('')
+  const searchInput = useRef<HTMLInputElement>(null)
   const [qrOpen, setQrOpen] = useState(false)
   const translate = (label: Localized) => label[locales.indexOf(locale)]
   const rtl = locale === 'fa'
@@ -58,7 +54,8 @@ function App() {
     return () => window.removeEventListener('popstate', onBack)
   }, [])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    try { localStorage.setItem(storageKey, locale) } catch { /* Explicit URLs still work. */ }
     document.documentElement.lang = locale
     document.documentElement.dir = locale === 'fa' ? 'rtl' : 'ltr'
     document.title = (page === 'menu' ? translate(copy.menuTitle) : page === 'contact' ? translate(copy.location) : translate(copy.brand) + ' · ' + translate(copy.identity))
@@ -75,26 +72,26 @@ function App() {
   }
 
   function changeLanguage(next: Locale) {
-    try { localStorage.setItem(storageKey, next) } catch { /* The current link retains the choice. */ }
     navigate({ locale: next, page })
   }
 
-  function link(target: Page, children: ReactNode, className?: string) {
+  function link(target: Page, children: ReactNode, className?: string, current = false) {
     const click = (event: MouseEvent<HTMLAnchorElement>) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
       event.preventDefault()
       navigate({ locale, page: target })
       requestAnimationFrame(() => document.getElementById('main')?.focus({ preventScroll: true }))
     }
-    return <a href={pagePath(locale, target)} onClick={click} className={className}>{children}</a>
+    return <a href={pagePath(locale, target)} onClick={click} className={className} aria-current={current ? 'page' : undefined}>{children}</a>
   }
 
-  const price = (amount: number) => <bdi className="price">{formatter[locale].format(amount)} <span>֏</span></bdi>
+  const price = (amount: number) => <bdi className="price" dir="ltr">{formatter[locale].format(amount)}&nbsp;<span>֏</span></bdi>
   const directionLink = <a className="button secondary" href={restaurant.map} target="_blank" rel="noreferrer"><MapPin size={18} aria-hidden />{translate(copy.directions)}</a>
+  const phoneLink = <a className="button secondary" href={restaurant.tel}><Phone size={18} aria-hidden />{translate(copy.call)}</a>
   const needle = normalizeSearch(search)
   const results = publishedMenu.filter(item => (
     (category === 'all' || item.category === category)
-    && (!needle || [...item.name, String(item.price)].some(value => normalizeSearch(value).includes(needle)))
+    && (!needle || [...item.name, ...(item.unit ?? []), String(item.price)].some(value => normalizeSearch(value).includes(needle)))
   ))
   const availableCategories = (Object.keys(categories) as Category[]).filter(key => publishedMenu.some(item => item.category === key))
   const groups = (category === 'all' ? availableCategories : [category]).map(key => ({
@@ -102,13 +99,12 @@ function App() {
   })).filter(group => group.items.length > 0)
 
   function dishCard(item: MenuItem) {
-    const description = copy.foodDescriptions[item.id as keyof typeof copy.foodDescriptions]
-    return <article className="dish-card" key={item.id}>
-      <div className={'dish-photo dish-' + item.id}>
-        <img src={artwork[item.id]} alt={translate(item.name) + ' · ' + translate(copy.menuPhoto)} loading="lazy" width="1086" height="1536" />
-      </div>
+    return <article className={item.image ? 'dish-card' : 'dish-card dish-card-text-only'} key={item.id}>
+      {item.image && <div className={'dish-photo dish-' + item.id}>
+        <img src={item.image} alt={translate(item.name) + ' · ' + translate(copy.menuPhoto)} loading="lazy" width="1086" height="1536" />
+      </div>}
       <div className="dish-card-text">
-        <div><h3>{translate(item.name)}</h3>{description && <p>{translate(description)}</p>}</div>
+        <h3>{translate(item.name)}</h3>
         {price(item.price)}
       </div>
     </article>
@@ -118,10 +114,10 @@ function App() {
     <a className="skip" href="#main">{translate(copy.skip)}</a>
     <header className="header">
       <div className="wrap header-inner">
-        {link('home', <><span className="seal" aria-hidden>ش</span><span className="wordmark">{translate(copy.brand)}<small>{translate(copy.identity)}</small></span></>, 'brand')}
+        {link('home', <><span className={page === 'home' ? 'seal seal-photo' : 'seal'} aria-hidden>{page === 'home' ? <img src="/images/menu-stews.jpg" alt="" width="1086" height="1536" /> : 'ش'}</span><span className="wordmark">{translate(copy.brand)}<small>{translate(copy.identity)}</small></span></>, 'brand')}
         <nav className="nav" aria-label={translate(copy.home)}>
           {(['home', 'menu', 'contact'] as const).map(target => <span key={target} className={page === target ? 'active' : undefined}>
-            {link(target, <span aria-current={page === target ? 'page' : undefined}>{translate(copy[target])}</span>)}
+            {link(target, translate(copy[target]), undefined, page === target)}
           </span>)}
         </nav>
         <select className="language" aria-label={translate(copy.language)} value={locale} onChange={event => changeLanguage(event.target.value as Locale)}>
@@ -140,6 +136,7 @@ function App() {
               <div className="actions">
                 {link('menu', <>{translate(copy.viewMenu)} <Arrow size={18} aria-hidden /></>, 'button primary')}
                 {directionLink}
+                {phoneLink}
               </div>
             </div>
             <figure className="hero-figure">
@@ -155,26 +152,26 @@ function App() {
       </>}
       {page === 'menu' && <section className="wrap menu-page">
         <div className="section-head menu-heading">
-          <h1>{translate(copy.menuTitle)}</h1>
+          <div><h1>{translate(copy.menuTitle)}</h1><p className="currency">{translate(copy.currency)}</p></div>
           <button type="button" className="qr-button" onClick={() => setQrOpen(true)}><QrCode size={20} aria-hidden /> QR</button>
         </div>
-        <div className="search-box">
+        <div className="search-box" role="search">
           <Search size={21} aria-hidden />
-          <input type="search" aria-label={translate(copy.search)} placeholder={translate(copy.search)} value={search} onChange={event => setSearch(event.target.value)} />
-          {search && <button type="button" className="icon-button" aria-label={translate(copy.clear)} onClick={() => setSearch('')}><X size={18} aria-hidden /></button>}
+          <input ref={searchInput} type="search" aria-label={translate(copy.search)} placeholder={translate(copy.search)} value={search} onChange={event => setSearch(event.target.value)} />
+          {search && <button type="button" className="icon-button" aria-label={translate(copy.clear)} onClick={() => { setSearch(''); searchInput.current?.focus() }}><X size={18} aria-hidden /></button>}
         </div>
-        <div className="filters" aria-label={translate(copy.menu)}>
+        <div className="filters" role="group" aria-label={translate(copy.menu)}>
           <button type="button" aria-pressed={category === 'all'} onClick={() => setCategory('all')}>{translate(copy.all)}</button>
           {availableCategories.map(key => <button type="button" key={key} aria-pressed={category === key} onClick={() => setCategory(key)}>{translate(categories[key])}</button>)}
         </div>
         <div aria-live="polite" aria-atomic="true" className="visually-hidden">{results.length === 0 ? translate(copy.findNone) : formatter[locale].format(results.length)}</div>
-        {groups.length === 0 && <p className="empty">{translate(copy.findNone)}</p>}
+        {groups.length === 0 && <div className="empty"><p>{translate(copy.findNone)}</p><button type="button" className="button secondary" onClick={() => { setSearch(''); setCategory('all'); searchInput.current?.focus() }}>{translate(copy.resetFilters)}</button></div>}
         <div className="menu-groups">
           {groups.map(group => <section className="menu-group" key={group.key}>
             <h2>{translate(categories[group.key])}</h2>
             <ul>
               {group.items.map(item => <li className="menu-row" key={item.id}>
-                <div><h3>{translate(item.name)}</h3>{item.review === 'portion' && <p>{translate(copy.portion)}</p>}</div>
+                <div><h3>{translate(item.name)}</h3>{item.unit && <p>{translate(item.unit)}</p>}{item.review === 'portion' && <p>{translate(copy.portion)}</p>}</div>
                 {price(item.price)}
               </li>)}
             </ul>
@@ -185,7 +182,7 @@ function App() {
         <p className="location"><MapPin size={17} aria-hidden />{translate(copy.city)}</p>
         <h1>{translate(copy.location)}</h1>
         <div className="contact-grid">
-          <div className="contact-card"><MapPin aria-hidden /><h2>{translate(copy.directions)}</h2><p>{translate(copy.address)}</p>{directionLink}</div>
+          <div className="contact-card"><MapPin aria-hidden /><h2>{translate(copy.directions)}</h2><p>{translate(restaurant.address)}</p>{directionLink}</div>
           <div className="contact-card"><Phone aria-hidden /><h2>{translate(copy.call)}</h2><p>{translate(copy.coordination)}</p><a className="button secondary" href={restaurant.tel}><bdi dir="ltr">{restaurant.phone}</bdi></a></div>
           <div className="contact-card"><Camera aria-hidden /><h2>Instagram</h2><a className="text-link" href={restaurant.instagram} target="_blank" rel="noreferrer"><bdi dir="ltr">@shahrzadd_restaurant2</bdi></a></div>
         </div>
@@ -193,7 +190,7 @@ function App() {
     </main>
     <footer className="footer">
       <div className="wrap footer-grid">
-        <div><strong>{translate(copy.brand)}</strong><p>{translate(copy.address)}</p></div>
+        <div><strong>{translate(copy.brand)}</strong><p>{translate(restaurant.address)}</p></div>
         <div className="footer-links">
           <a href={restaurant.tel}><Phone size={17} aria-hidden /><bdi dir="ltr">{restaurant.phone}</bdi></a>
           <a href={restaurant.instagram} target="_blank" rel="noreferrer"><Camera size={18} aria-hidden /> Instagram</a>
