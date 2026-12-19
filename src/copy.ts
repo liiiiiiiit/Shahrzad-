@@ -5,14 +5,14 @@ export const restaurant = {
   tel: 'tel:+37494806269',
   map: 'https://yandex.com/maps/org/shahrzad/239427219822/',
   instagram: 'https://www.instagram.com/shahrzadd_restaurant2/',
-  hoursForReview: '11:30–23:55',
+  hoursForReview: { opens: '11:30', closes: '23:55', daily: true, confirmed: false },
+  address: ['ایروان، کنترون، خیابان هانراپتوتیان، پلاک ۷۸', 'Երևան, Կենտրոն, Հանրապետության փողոց 78', 'Ереван, Кентрон, улица Анрапетутян, 78', '78 Hanrapetutyan St, Kentron, Yerevan, Armenia'] satisfies Localized,
 }
 
 export const copy = {
   brand: ['شهرزاد', 'Շահրզադ', 'Шахрзад', 'Shahrzad'],
   identity: ['رستوران ایرانی', 'Իրանական ռեստորան', 'Персидский ресторан', 'Persian restaurant'],
   city: ['کنترون، ایروان', 'Կենտրոն, Երևան', 'Кентрон, Ереван', 'Kentron, Yerevan'],
-  address: ['ایروان، کنترون، خیابان هانراپتوتیان، پلاک ۷۸', 'Երևան, Կենտրոն, Հանրապետության փողոց 78', 'Ереван, Кентрон, улица Анрапетутян, 78', '78 Hanrapetutyan St, Kentron, Yerevan'],
   home: ['خانه', 'Գլխավոր', 'Главная', 'Home'],
   menu: ['منو', 'Ճաշացանկ', 'Меню', 'Menu'],
   contact: ['تماس و مسیر', 'Կապ և հասցե', 'Контакты', 'Contact'],
@@ -27,9 +27,11 @@ export const copy = {
   selection: ['پیشنهادهای شهرزاد', 'Շահրզադի առաջարկները', 'Выбор Шахрзада', 'Shahrzad’s picks'],
   fullMenu: ['منوی کامل', 'Ամբողջ ճաշացանկը', 'Полное меню', 'Full menu'],
   menuTitle: ['منوی شهرزاد', 'Շահրզադի ճաշացանկը', 'Меню Шахрзада', 'Shahrzad menu'],
+  currency: ['قیمت‌ها به درام ارمنستان', 'Գները հայկական դրամով են', 'Цены в армянских драмах', 'Prices in Armenian dram'],
   search: ['جست‌وجوی غذا یا قیمت', 'Փնտրել ուտեստ կամ գին', 'Поиск блюда или цены', 'Search for a dish or price'],
   clear: ['پاک‌کردن جست‌وجو', 'Մաքրել որոնումը', 'Очистить поиск', 'Clear search'],
   all: ['همهٔ غذاها', 'Բոլոր ուտեստները', 'Все блюда', 'All dishes'],
+  resetFilters: ['پاک‌کردن فیلترها', 'Մաքրել զտիչները', 'Сбросить фильтры', 'Clear filters'],
   findNone: ['غذایی با این جست‌وجو پیدا نشد.', 'Համապատասխան ուտեստ չի գտնվել։', 'По вашему запросу ничего не найдено.', 'No dishes found for this search.'],
   portion: ['نوع پرس در انتظار تأیید رستوران است.', 'Չափաբաժինը ճշտվում է։', 'Размер порции уточняется.', 'Portion size pending confirmation.'],
   location: ['شهرزاد در ایروان', 'Շահրզադը Երևանում', 'Шахрзад в Ереване', 'Find Shahrzad in Yerevan'],
@@ -37,9 +39,4 @@ export const copy = {
   skip: ['رفتن به محتوای اصلی', 'Անցնել հիմնական բովանդակությանը', 'Перейти к содержанию', 'Skip to content'],
   illustrative: ['تصویر نمایشی غذای ایرانی', 'Իրանական ուտեստի պատկերազարդ լուսանկար', 'Иллюстративное фото персидского блюда', 'Illustrative image of a Persian meal'],
   menuPhoto: ['عکس منوی شهرزاد', 'Շահրզադի ճաշացանկի լուսանկար', 'Фото из меню Шахрзада', 'Photo from Shahrzad’s menu'],
-  foodDescriptions: {
-    zereshk: ['برنج و زرشک، همراه مرغ و سس.', 'Բրինձ և ծորենի՝ հավով ու սոուսով։', 'Рис с барбарисом, курицей и соусом.', 'Rice and barberries with chicken and sauce.'],
-    barg: ['کباب برگ با برنج.', 'Բարգ քաբաբ՝ բրնձով։', 'Кебаб барг с рисом.', 'Barg kebab served with rice.'],
-    kashk: ['بادمجان با کشک و نعناع داغ.', 'Սմբուկ՝ քաշքով և տապակած անանուխով։', 'Баклажаны с кашком и жареной мятой.', 'Eggplant with kashk and fried mint.'],
-  } satisfies Record<string, Localized>,
 } as const
